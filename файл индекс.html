@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Слово дня — Англійська (MVP)</title>
+<style>
+  :root{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;color:#0f172a}
+  body{background:#f1f5f9;display:flex;align-items:flex-start;justify-content:center;padding:28px;}
+  .card{background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,0.06);padding:20px;max-width:900px;width:100%}
+  h1{margin:0 0 6px;font-size:22px}
+  p.lead{margin:0 0 14px;color:#475569}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .panel{flex:1;min-width:280px;background:#fbfdff;padding:14px;border-radius:10px;border:1px solid #e6eef8}
+  button{background:#0ea5e9;color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+  .muted{color:#64748b;font-size:13px}
+  .word{font-weight:700;font-size:22px}
+  .transcr{color:#64748b;margin-left:8px;font-weight:600}
+  .example{margin-top:8px;color:#0f172a}
+  .controls{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+  .stats{margin-top:12px;color:#0f172a}
+  .question{margin:10px 0;padding:10px;border-radius:10px;background:#fff;border:1px solid #eef2ff}
+  input[type=text]{padding:8px;border-radius:8px;border:1px solid #e6eef8;width:100%}
+  .correct{color:green;font-weight:700}
+  .wrong{color:#b91c1c;font-weight:700}
+  .hint{margin-top:6px;color:#475569}
+  footer{margin-top:14px;color:#94a3b8;font-size:13px}
+  .smallbtn{background:#e2e8f0;color:#0f172a;padding:6px 10px;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Слово дня — Англійська (MVP)</h1>
+  <p class="lead">Легкий сайт для щоденної мікропрактики. Кожного дня — одне слово, приклад, озвучення та 3 простих завдання.</p>
+
+  <div class="row">
+    <div class="panel" id="wordPanel">
+      <div class="muted">Слово дня</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+        <div>
+          <div class="word" id="wordText">—</div>
+          <div class="muted transcr" id="wordTranscr">—</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <button id="speakBtn">Послухати</button>
+          <button id="testBtn" class="smallbtn">Пройти тест</button>
+        </div>
+      </div>
+      <div class="example" id="wordExample">—</div>
+      <div class="muted" id="wordTranslation">—</div>
+      <div class="controls">
+        <button id="repeatBtn" class="smallbtn">Додати в повторення</button>
+      </div>
+    </div>
+
+    <div class="panel" id="statsPanel">
+      <div class="muted">Твоя статистика</div>
+      <div class="stats" id="statsBox">
+        Тести пройдено: 0<br>
+        % правильних відповідей: 0%<br>
+        Слів для повторення: 0
+      </div>
+      <div style="margin-top:12px">
+        <button id="resetStats" class="smallbtn">Скинути статистику</button>
+      </div>
+    </div>
+  </div>
+
+  <hr style="margin:16px 0;border:none;border-top:1px solid #eef2ff">
+
+  <div id="testArea" style="display:none">
+    <h3>Тест — 3 питання</h3>
+    <div id="questions"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button id="submitTest">Перевірити</button>
+      <button id="cancelTest" class="smallbtn">Скасувати</button>
+    </div>
+    <div id="resultArea"></div>
+  </div>
+
+  <footer>
+    <div><small>Всі дані зберігаються локально в браузері. Щоб зберегти прогрес між пристроями — підключити сервер/обліковки.</small></div>
+  </footer>
+</div>
+
+<script>
+/* ======= Словник: 30 слів (одне на день протягом місяця) ======= */
+const WORDS = [
+  {word:'apple', transcr:'ˈæpəl', translation:'яблуко', example:'I ate a red apple after school.', level:'A1'},
+  {word:'book', transcr:'bʊk', translation:'книга', example:'She opened the book and read the first page.', level:'A1'},
+  {word:'school', transcr:'skuːl', translation:'школа', example:'He goes to school by bus every day.', level:'A1'},
+  {word:'friend', transcr:'frɛnd', translation:'друг', example:'My friend called me yesterday.', level:'A1'},
+  {word:'family', transcr:'ˈfæməli', translation:'сімʼя', example:'We visit our family on Sundays.', level:'A1'},
+  {word:'learn', transcr:'lɜːrn', translation:'вчити(ся)', example:'I want to learn new words.', level:'A1'},
+  {word:'study', transcr:'ˈstʌdi', translation:'вчитися, вивчати', example:'They study English every evening.', level:'A1'},
+  {word:'teacher', transcr:'ˈtiːtʃər', translation:'вчитель', example:'The teacher explained the rule clearly.', level:'A1'},
+  {word:'home', transcr:'hoʊm', translation:'дім', example:'I am happy to be home.', level:'A1'},
+  {word:'play', transcr:'pleɪ', translation:'грати', example:'Children play in the park.', level:'A1'},
+  {word:'happy', transcr:'ˈhæpi', translation:'щасливий', example:'She is happy today.', level:'A1'},
+  {word:'important', transcr:'ɪmˈpɔːrtənt', translation:'важливий', example:'This homework is important.', level:'A2'},
+  {word:'question', transcr:'ˈkwɛstʃən', translation:'питання', example:'Do you have a question?', level:'A1'},
+  {word:'answer', transcr:'ˈænsər', translation:'відповідь', example:'He knows the answer.', level:'A1'},
+  {word:'listen', transcr:'ˈlɪsən', translation:'слухати', example:'Listen to the teacher carefully.', level:'A1'},
+  {word:'speak', transcr:'spiːk', translation:'говорити', example:'Please speak slowly.', level:'A1'},
+  {word:'write', transcr:'raɪt', translation:'писати', example:'Write your name here.', level:'A1'},
+  {word:'read', transcr:'riːd', translation:'читати', example:'I like to read books.', level:'A1'},
+  {word:'help', transcr:'hɛlp', translation:'допомога/допомагати', example:'Can you help me with this task?', level:'A1'},
+  {word:'idea', transcr:'aɪˈdɪə', translation:'ідея', example:'I have a good idea for a project.', level:'A2'},
+  {word:'change', transcr:'tʃeɪndʒ', translation:'зміна/змінювати', example:'People change their minds sometimes.', level:'A2'},
+  {word:'travel', transcr:'ˈtrævəl', translation:'подорожувати', example:'They want to travel next summer.', level:'A2'},
+  {word:'music', transcr:'ˈmjuːzɪk', translation:'музика', example:'Music makes me calm.', level:'A1'},
+  {word:'movie', transcr:'ˈmuːvi', translation:'фільм', example:'We watched a funny movie.', level:'A1'},
+  {word:'city', transcr:'ˈsɪti', translation:'місто', example:'The city is very busy.', level:'A1'},
+  {word:'country', transcr:'ˈkʌntri', translation:'країна', example:'Ukraine is a beautiful country.', level:'A1'},
+  {word:'weather', transcr:'ˈwɛðər', translation:'погода', example:'The weather is sunny today.', level:'A1'},
+  {word:'breakfast', transcr:'ˈbrɛkfəst', translation:'сніданок', example:'I had toast for breakfast.', level:'A1'},
+  {word:'sleep', transcr:'sliːp', translation:'спати', example:'You should sleep early tonight.', level:'A1'}
+];
+
+/* ======= Levenshtein / fuzzy matching ======= */
+function levenshtein(a, b) {
+  if (!a) return b.length;
+  if (!b) return a.length;
+  a = a.toLowerCase(); b = b.toLowerCase();
+  const m = a.length, n = b.length;
+  const dp = Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for (let i=0;i<=m;i++) dp[i][0]=i;
+  for (let j=0;j<=n;j++) dp[0][j]=j;
+  for (let i=1;i<=m;i++){
+    for (let j=1;j<=n;j++){
+      const cost = a[i-1]===b[j-1]?0:1;
+      dp[i][j]=Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+cost);
+    }
+  }
+  return dp[m][n];
+}
+function fuzzyMatch(a,b){
+  if (!a || !b) return false;
+  const d = levenshtein(a.trim(), b.trim());
+  if (d === 0) return true;
+  const len = Math.max(a.trim().length, b.trim().length);
+  const ratio = 1 - d/len;
+  return ratio >= 0.7;
+}
+
+/* ======= DOM elements ======= */
+const wordText = document.getElementById('wordText');
+const wordTranscr = document.getElementById('wordTranscr');
+const wordExample = document.getElementById('wordExample');
+const wordTranslation = document.getElementById('wordTranslation');
+const speakBtn = document.getElementById('speakBtn');
+const testBtn = document.getElementById('testBtn');
+const repeatBtn = document.getElementById('repeatBtn');
+const statsBox = document.getElementById('statsBox');
+const testArea = document.getElementById('testArea');
+const questionsDiv = document.getElementById('questions');
+const submitTest = document.getElementById('submitTest');
+const cancelTest = document.getElementById('cancelTest');
+const resultArea = document.getElementById('resultArea');
+const resetStats = document.getElementById('resetStats');
+
+let todayWord = null;
+let currentTest = null;
+
+/* ======= LocalStorage state ======= */
+const STORAGE_KEY = 'wordaday_mvp_v1';
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {tests:0, correct:0, repeats:[]};
+  }catch(e){return {tests:0, correct:0, repeats:[]};}
+}
+function saveState(s){ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+let state = loadState();
+function updateStatsUI(){
+  const totalAnswers = state.tests * 3;
+  const pct = totalAnswers ? Math.round(state.correct / totalAnswers * 100) : 0;
+  statsBox.innerHTML = `Тести пройдено: ${state.tests}<br>% правильних відповідей: ${pct}%<br>Слів для повторення: ${state.repeats.length}`;
+}
+
+/* ======= Word of the day (deterministic by date) ======= */
+function pickWordOfDay(){
+  const d = new Date();
+  const idx = (d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate()) % WORDS.length;
+  return WORDS[idx];
+}
+function showWord(wordObj){
+  todayWord = wordObj;
+  wordText.textContent = wordObj.word;
+  wordTranscr.textContent = wordObj.transcr ? ('/' + wordObj.transcr + '/') : '';
+  wordExample.textContent = 'Приклад: ' + wordObj.example;
+  wordTranslation.textContent = 'Переклад: ' + wordObj.translation;
+}
+speakBtn.addEventListener('click', ()=>{
+  if (!todayWord) return;
+  const ut = new SpeechSynthesisUtterance(todayWord.word);
+  ut.lang = 'en-US';
+  try { window.speechSynthesis.cancel(); } catch(e){}
+  window.speechSynthesis.speak(ut);
+});
+
+/* ======= Test generation ======= */
+function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+function generateTest(n=3){
+  const words = shuffle(WORDS);
+  const chosen = words.slice(0, n);
+  const qs = chosen.map((w, i)=>{
+    const type = i % 3;
+    if (type === 0){
+      return {kind:'translate', word:w, prompt:`Перекладіть слово "${w.word}" українською:`};
+    } else if (type === 1){
+      const choices = shuffle([w.translation, ...shuffle(WORDS).slice(0,3).map(x=>x.translation)]);
+      return {kind:'mcq', word:w, prompt:`Виберіть правильний переклад слова "${w.word}":`, choices};
+    } else {
+      const sentence = w.example.replace(new RegExp('\\b'+w.word+'\\b','i'), '_____');
+      return {kind:'fill', word:w, prompt:`Вставте слово в пропуск: "${sentence}"`};
+    }
+  });
+  return qs;
+}
+
+/* ======= Render test UI ======= */
+testBtn.addEventListener('click', ()=>startTest());
+function startTest(){
+  currentTest = generateTest(3);
+  questionsDiv.innerHTML = '';
+  currentTest.forEach((q, idx)=>{
+    const div = document.createElement('div'); div.className='question';
+    const label = document.createElement('div'); label.innerHTML = `<strong>Питання ${idx+1}:</strong> <span class="muted">${q.prompt}</span>`;
+    div.appendChild(label);
+    if (q.kind==='translate' || q.kind==='fill'){
+      const inp = document.createElement('input'); inp.type='text'; inp.id = 'ans_'+idx;
+      inp.placeholder = 'Введіть відповідь';
+      div.appendChild(inp);
+    } else if (q.kind==='mcq'){
+      q.choices.forEach((c,ci)=>{
+        const rb = document.createElement('div');
+        rb.innerHTML = `<label><input type="radio" name="q${idx}" value="${c}"> ${c}</label>`;
+        div.appendChild(rb);
+      });
+    }
+    questionsDiv.appendChild(div);
+  });
+  testArea.style.display='block';
+  resultArea.innerHTML='';
+}
+
+cancelTest.addEventListener('click', ()=>{ testArea.style.display='none'; currentTest=null; });
+
+/* ======= Check answers ======= */
+submitTest.addEventListener('click', ()=>{
+  if (!currentTest) return;
+  let correctCount = 0;
+  const feedback = document.createElement('div');
+  currentTest.forEach((q, idx)=>{
+    let userAns = '';
+    let ok = false;
+    if (q.kind==='translate' || q.kind==='fill'){
+      const inp = document.getElementById('ans_'+idx);
+      userAns = inp ? inp.value.trim() : '';
+      ok = fuzzyMatch(userAns, q.word.translation) || fuzzyMatch(userAns, q.word.word);
+    } else if (q.kind==='mcq'){
+      const chosen = document.querySelector(`input[name="q${idx}"]:checked`);
+      userAns = chosen ? chosen.value : '';
+      ok = userAns && userAns.toLowerCase().trim() === q.word.translation.toLowerCase().trim();
+    }
+    const fb = document.createElement('div'); fb.style.marginTop='6px';
+    if (ok){
+      fb.innerHTML = `<div class="correct">Питання ${idx+1}: Правильно ✅</div>`;
+      correctCount++;
+    } else {
+      fb.innerHTML = `<div class="wrong">Питання ${idx+1}: Неправильно ❌</div>`;
+      const hint = explainMistake(q, userAns);
+      fb.innerHTML += `<div class="hint">${hint}</div>`;
+      fb.innerHTML += `<div class="muted">Правильна відповідь: <strong>${q.word.translation}</strong> (${q.word.word})</div>`;
+      if (!state.repeats.includes(q.word.word)) state.repeats.push(q.word.word);
+    }
+    feedback.appendChild(fb);
+  });
+  state.tests += 1;
+  state.correct += correctCount;
+  saveState(state);
+  updateStatsUI();
+  resultArea.innerHTML = `<div style="margin-top:8px"><strong>Результат:</strong> ${correctCount} / ${currentTest.length}</div>`;
+  resultArea.appendChild(feedback);
+  currentTest=null;
+  testArea.style.display='none';
+});
+
+/* ======= Simple explanation logic ======= */
+function explainMistake(q, userAns){
+  if (!userAns) return 'Ви не ввели відповідь. Спробуйте ще раз.';
+  if (q.kind==='translate'){
+    if (fuzzyMatch(userAns, q.word.word)) return 'Виглядає, ніби ви ввели англійське слово замість перекладу.';
+  }
+  if (/s$/.test(userAns.toLowerCase()) && !q.word.word.toLowerCase().endsWith('s')){
+    return 'Можливо, ви використали множину; перевірте форму слова.';
+  }
+  return 'Порівняйте свою відповідь із прикладом. Спробуйте ще раз і зверніть увагу на значення у прикладі.';
+}
+
+/* ======= Repeat & reset ======= */
+repeatBtn.addEventListener('click', ()=>{
+  if (!todayWord) return;
+  if (!state.repeats.includes(todayWord.word)) state.repeats.push(todayWord.word);
+  saveState(state); updateStatsUI();
+});
+resetStats.addEventListener('click', ()=>{
+  if (confirm('Скинути локальну статистику?')) {
+    state = {tests:0, correct:0, repeats:[]};
+    saveState(state); updateStatsUI();
+    alert('Статистика очищена.');
+  }
+});
+
+/* ======= Init ======= */
+showWord(pickWordOfDay());
+updateStatsUI();
+</script>
+</body>
+</html>
